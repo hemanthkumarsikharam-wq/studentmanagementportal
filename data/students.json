@@ -16,11 +16,19 @@
         "email": "hemanth290kumar@gmail.com"
     },
     {
-        "student_id": "001",
+        "student_id": "004",
+        "name": "Hemsatya",
+        "age": "18",
+        "course": "Java",
+        "marks": "94.9",
+        "email": "hemsatya@gmail.com"
+    },
+    {
+        "student_id": "003",
         "name": "Satya",
         "age": "17",
         "course": "PYTHON",
-        "marks": "99",
-        "email": "satyasissineni@gmail.com"
+        "marks": "99.9",
+        "email": "satyasiddineni@gmail.com"
     }
 ]

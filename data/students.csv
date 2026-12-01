@@ -1,4 +1,7 @@
 student_id,name,age,course,marks,email
 101,Hemanth,20,Python,85,hemanthkumarsikharam@gmail.com
 102,Naga Babu,21,Java,78,hemanth290kumar@gmail.com
-001,Satya,17,PYTHON,99,satyasissineni@gmail.com
+004,Hemsatya,18,Java,94.9,hemsatya@gmail.com
+003,Satya,17,PYTHON,99.9,satyasiddineni@gmail.com
+001,Hemsa,17,Python,95.9,hemsa@gmail.com
+002,Satya Komali,17,JAVA,99.99,satyakomali@gmail.com
