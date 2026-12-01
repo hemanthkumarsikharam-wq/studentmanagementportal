@@ -30,5 +30,21 @@
         "course": "PYTHON",
         "marks": "99.9",
         "email": "satyasiddineni@gmail.com"
+    },
+    {
+        "student_id": "001",
+        "name": "Hemsa",
+        "age": "17",
+        "course": "Python",
+        "marks": "95.9",
+        "email": "hemsa@gmail.com"
+    },
+    {
+        "student_id": "002",
+        "name": "Satya Komali",
+        "age": "17",
+        "course": "JAVA",
+        "marks": "99.99",
+        "email": "satyakomali@gmail.com"
     }
 ]

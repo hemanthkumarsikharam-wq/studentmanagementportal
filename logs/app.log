@@ -10,3 +10,4 @@
 2026-12-01 14:54:25,484 - ERROR - Age must be a number.
 2026-12-01 14:55:23,384 - INFO - Student 001 added.
 2026-12-01 14:56:14,709 - INFO - Student 002 added.
+2026-12-01 16:25:02,149 - INFO - Student data exported to JSON.
