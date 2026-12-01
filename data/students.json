@@ -1,0 +1,26 @@
+[
+    {
+        "student_id": "101",
+        "name": "Hemanth",
+        "age": "20",
+        "course": "Python",
+        "marks": "85",
+        "email": "hemanthkumarsikharam@gmail.com"
+    },
+    {
+        "student_id": "102",
+        "name": "Naga Babu",
+        "age": "21",
+        "course": "Java",
+        "marks": "78",
+        "email": "hemanth290kumar@gmail.com"
+    },
+    {
+        "student_id": "001",
+        "name": "Satya",
+        "age": "17",
+        "course": "PYTHON",
+        "marks": "99",
+        "email": "satyasissineni@gmail.com"
+    }
+]
