@@ -30,8 +30,11 @@
            value="{{ student.get('email', '') }}" required>
 
     <label for="password">Password (at least 8 characters)</label>
-    <input id="password" name="password" type="password" minlength="8"
-           autocomplete="new-password" required>
+    <div class="password-field">
+        <input id="password" name="password" type="password" minlength="8"
+               autocomplete="new-password" required>
+        <button type="button" data-password-toggle="password">Show</button>
+    </div>
 
     <button type="submit">Register</button>
 </form>

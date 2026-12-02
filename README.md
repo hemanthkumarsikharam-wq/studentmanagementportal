@@ -47,9 +47,19 @@ Start the Flask web app:
 python app.py
 ```
 
-Open `http://127.0.0.1:8000` in your browser. Students can register an account,
+Open `http://127.0.0.1:8001` in your browser. Students can register an account,
 log in with their student ID or email, and view only their own profile. Student
 records continue to be stored in `data/students.csv`; login credentials are
 stored separately in `data/accounts.sqlite3`.
 
 The existing command-line application is still available with `python main.py`.
+
+## GitHub Pages Preview
+
+GitHub Pages can host the static preview in `docs/`, but it cannot run the Flask
+backend, authenticate users, or access the SQLite database. The login and
+registration controls are therefore disabled in the preview. The `Deploy
+GitHub Pages preview` workflow publishes `docs/` after changes are pushed to
+`main`. In repository settings, set **Pages → Build and deployment → Source**
+to **GitHub Actions**. After deployment, the preview is available at
+`https://hemanthkumarsikharam-wq.github.io/studentmanagementportal/`.

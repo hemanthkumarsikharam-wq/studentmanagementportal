@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Student Portal{% endblock %}
+
+{% block content %}
+<h1>Student Management Portal</h1>
+<p>Register or sign in to view your student profile.</p>
+<nav class="portal-links" aria-label="Account options">
+    {% if session.get("student_id") %}
+        <a class="button" href="{{ url_for('dashboard') }}">Open dashboard</a>
+    {% else %}
+        <a class="button" href="{{ url_for('login') }}">Login</a>
+        <a class="button secondary" href="{{ url_for('register') }}">Register</a>
+    {% endif %}
+</nav>
+{% endblock %}

@@ -7,7 +7,6 @@ from functools import wraps
 from flask import (
     Flask,
     abort,
-    current_app,
     flash,
     redirect,
     render_template,
@@ -17,8 +16,9 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from db_connect import connect_to_database, initialize_auth_database
 import file_handler
-from config import AUTH_DB_FILE, CSV_FILE
+from config import AUTH_DB_FILE
 from exceptions import StudentNotFoundError, ValidationError
 from validators import (
     validate_age,
@@ -30,33 +30,24 @@ from validators import (
 )
 
 
-def initialize_auth_database(database_path):
-    os.makedirs(os.path.dirname(database_path), exist_ok=True)
-    with sqlite3.connect(database_path) as connection:
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS accounts (
-                student_id TEXT PRIMARY KEY,
-                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                password_hash TEXT NOT NULL
-            )
-            """
-        )
-
-
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("STUDENT_PORTAL_SECRET") or secrets.token_hex(32),
         AUTH_DB_FILE=AUTH_DB_FILE,
-        CSV_FILE=CSV_FILE,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
     )
     if test_config:
         app.config.update(test_config)
 
-    initialize_auth_database(app.config["AUTH_DB_FILE"])
+    app.extensions["auth_database_initialized"] = False
+
+    @app.before_request
+    def ensure_auth_database():
+        if not app.extensions["auth_database_initialized"]:
+            initialize_auth_database(app.config["AUTH_DB_FILE"])
+            app.extensions["auth_database_initialized"] = True
 
     def csrf_token():
         token = session.get("csrf_token")
@@ -85,9 +76,7 @@ def create_app(test_config=None):
 
     @app.route("/")
     def index():
-        if "student_id" in session:
-            return redirect(url_for("dashboard"))
-        return redirect(url_for("login"))
+        return render_template("index.html")
 
     @app.route("/register", methods=["GET", "POST"])
     def register():
@@ -127,7 +116,7 @@ def create_app(test_config=None):
                 return render_template("register.html", student=student), 409
 
             try:
-                with sqlite3.connect(app.config["AUTH_DB_FILE"]) as connection:
+                with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
                     connection.execute(
                         "INSERT INTO accounts (student_id, email, password_hash) VALUES (?, ?, ?)",
                         (
@@ -158,8 +147,7 @@ def create_app(test_config=None):
             identity = request.form.get("identity", "").strip()
             password = request.form.get("password", "")
 
-            with sqlite3.connect(app.config["AUTH_DB_FILE"]) as connection:
-                connection.row_factory = sqlite3.Row
+            with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
                 account = connection.execute(
                     """
                     SELECT student_id, password_hash
@@ -208,4 +196,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=8000)
+    app.run(host="127.0.0.1", port=8001)
