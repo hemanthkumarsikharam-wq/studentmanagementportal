@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Student Portal{% endblock %}</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Arial, sans-serif;
+            color: #23324a;
+            background: #eef2f7;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+        }
+
+        main {
+            width: min(100%, 720px);
+            margin: 32px auto;
+            padding: 28px;
+            box-sizing: border-box;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 3px 16px #ccd3df;
+        }
+
+        h1, h2 {
+            color: #263b65;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 5px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px;
+            box-sizing: border-box;
+            border: 1px solid #bdc7d6;
+            border-radius: 5px;
+        }
+
+        button, .button {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 11px 16px;
+            border: 0;
+            border-radius: 5px;
+            background: #263b65;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 5px;
+            background: #e8f4ec;
+            color: #176b36;
+        }
+
+        .message.error {
+            background: #fae9e8;
+            color: #a12622;
+        }
+
+        .profile {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .profile div {
+            padding: 14px;
+            overflow-wrap: anywhere;
+            border-radius: 8px;
+            background: #f5f7fb;
+        }
+
+        .profile dt {
+            margin-bottom: 6px;
+            color: #63718a;
+            font-size: 13px;
+        }
+
+        .profile dd {
+            margin: 0;
+        }
+
+        .form-footer {
+            margin-top: 18px;
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 12px;
+            }
+
+            main {
+                margin: 12px auto;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="message {{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

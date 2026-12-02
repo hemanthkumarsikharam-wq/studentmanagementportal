@@ -1,0 +1,211 @@
+import hmac
+import os
+import secrets
+import sqlite3
+from functools import wraps
+
+from flask import (
+    Flask,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import file_handler
+from config import AUTH_DB_FILE, CSV_FILE
+from exceptions import StudentNotFoundError, ValidationError
+from validators import (
+    validate_age,
+    validate_course,
+    validate_email,
+    validate_marks,
+    validate_name,
+    validate_student_id,
+)
+
+
+def initialize_auth_database(database_path):
+    os.makedirs(os.path.dirname(database_path), exist_ok=True)
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS accounts (
+                student_id TEXT PRIMARY KEY,
+                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL
+            )
+            """
+        )
+
+
+def create_app(test_config=None):
+    app = Flask(__name__)
+    app.config.from_mapping(
+        SECRET_KEY=os.environ.get("STUDENT_PORTAL_SECRET") or secrets.token_hex(32),
+        AUTH_DB_FILE=AUTH_DB_FILE,
+        CSV_FILE=CSV_FILE,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+    )
+    if test_config:
+        app.config.update(test_config)
+
+    initialize_auth_database(app.config["AUTH_DB_FILE"])
+
+    def csrf_token():
+        token = session.get("csrf_token")
+        if token is None:
+            token = secrets.token_urlsafe(32)
+            session["csrf_token"] = token
+        return token
+
+    def valid_csrf_token():
+        expected = session.get("csrf_token", "")
+        provided = request.form.get("csrf_token", "")
+        return bool(expected) and hmac.compare_digest(expected, provided)
+
+    def login_required(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if "student_id" not in session:
+                return redirect(url_for("login"))
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    @app.context_processor
+    def inject_csrf_token():
+        return {"csrf_token": csrf_token}
+
+    @app.route("/")
+    def index():
+        if "student_id" in session:
+            return redirect(url_for("dashboard"))
+        return redirect(url_for("login"))
+
+    @app.route("/register", methods=["GET", "POST"])
+    def register():
+        if request.method == "POST":
+            if not valid_csrf_token():
+                abort(400, description="Invalid form token. Reload the page and try again.")
+
+            student = {
+                "student_id": request.form.get("student_id", "").strip(),
+                "name": request.form.get("name", "").strip(),
+                "age": request.form.get("age", "").strip(),
+                "course": request.form.get("course", "").strip(),
+                "marks": request.form.get("marks", "").strip(),
+                "email": request.form.get("email", "").strip(),
+            }
+            password = request.form.get("password", "")
+
+            try:
+                validate_student_id(student["student_id"])
+                validate_name(student["name"])
+                validate_age(student["age"])
+                validate_course(student["course"])
+                validate_marks(student["marks"])
+                validate_email(student["email"])
+                if len(password) < 8:
+                    raise ValidationError("Password must contain at least 8 characters.")
+            except ValidationError as error:
+                flash(str(error), "error")
+                return render_template("register.html", student=student), 400
+
+            existing_students = file_handler.read_students()
+            if any(row["student_id"] == student["student_id"] for row in existing_students):
+                flash("Student ID already exists.", "error")
+                return render_template("register.html", student=student), 409
+            if any(row["email"].casefold() == student["email"].casefold() for row in existing_students):
+                flash("Email already exists.", "error")
+                return render_template("register.html", student=student), 409
+
+            try:
+                with sqlite3.connect(app.config["AUTH_DB_FILE"]) as connection:
+                    connection.execute(
+                        "INSERT INTO accounts (student_id, email, password_hash) VALUES (?, ?, ?)",
+                        (
+                            student["student_id"],
+                            student["email"],
+                            generate_password_hash(password),
+                        ),
+                    )
+                    file_handler.add_student(student)
+            except sqlite3.IntegrityError:
+                flash("An account already exists for that student ID or email.", "error")
+                return render_template("register.html", student=student), 409
+            except ValueError as error:
+                flash(str(error), "error")
+                return render_template("register.html", student=student), 409
+
+            flash("Registration complete. You can now log in.", "success")
+            return redirect(url_for("login"))
+
+        return render_template("register.html", student={})
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "POST":
+            if not valid_csrf_token():
+                abort(400, description="Invalid form token. Reload the page and try again.")
+
+            identity = request.form.get("identity", "").strip()
+            password = request.form.get("password", "")
+
+            with sqlite3.connect(app.config["AUTH_DB_FILE"]) as connection:
+                connection.row_factory = sqlite3.Row
+                account = connection.execute(
+                    """
+                    SELECT student_id, password_hash
+                    FROM accounts
+                    WHERE student_id = ? OR email = ? COLLATE NOCASE
+                    """,
+                    (identity, identity),
+                ).fetchone()
+
+            if account and check_password_hash(account["password_hash"], password):
+                session.clear()
+                session["student_id"] = account["student_id"]
+                csrf_token()
+                return redirect(url_for("dashboard"))
+
+            flash("Invalid student ID/email or password.", "error")
+            return render_template("login.html"), 401
+
+        return render_template("login.html")
+
+    @app.route("/dashboard")
+    @login_required
+    def dashboard():
+        try:
+            student = file_handler.find_student(session["student_id"])
+        except StudentNotFoundError:
+            session.clear()
+            abort(404, description="The student record for this account no longer exists.")
+
+        return render_template("dashboard.html", student=student)
+
+    @app.route("/logout", methods=["POST"])
+    @login_required
+    def logout():
+        if not valid_csrf_token():
+            abort(400, description="Invalid form token. Reload the page and try again.")
+
+        session.clear()
+        flash("You have been logged out.", "success")
+        return redirect(url_for("login"))
+
+    return app
+
+
+app = create_app()
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8000)

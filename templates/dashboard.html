@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Student Portal{% endblock %}
+
+{% block content %}
+<h1>Student Dashboard</h1>
+<p>Welcome, {{ student["name"] }}.</p>
+
+<dl class="profile" aria-label="Your student profile">
+    <div><dt>Student ID</dt><dd>{{ student["student_id"] }}</dd></div>
+    <div><dt>Name</dt><dd>{{ student["name"] }}</dd></div>
+    <div><dt>Age</dt><dd>{{ student["age"] }}</dd></div>
+    <div><dt>Course</dt><dd>{{ student["course"] }}</dd></div>
+    <div><dt>Marks</dt><dd>{{ student["marks"] }}</dd></div>
+    <div><dt>Email</dt><dd>{{ student["email"] }}</dd></div>
+</dl>
+
+<form method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Log out</button>
+</form>
+{% endblock %}

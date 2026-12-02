@@ -7,6 +7,7 @@ LOG_DIR = os.path.join(BASE_DIR, "logs")
 
 CSV_FILE = os.path.join(DATA_DIR, "students.csv")
 JSON_FILE = os.path.join(DATA_DIR, "students.json")
+AUTH_DB_FILE = os.path.join(DATA_DIR, "accounts.sqlite3")
 LOG_FILE = os.path.join(LOG_DIR, "app.log")
 
 os.makedirs(DATA_DIR, exist_ok=True)

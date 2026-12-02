@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Login | Student Portal{% endblock %}
+
+{% block content %}
+<h1>Student Portal</h1>
+<h2>Login</h2>
+<form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="identity">Student ID or Email</label>
+    <input id="identity" name="identity" autocomplete="username" required>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password"
+           autocomplete="current-password" required>
+
+    <button type="submit">Login</button>
+</form>
+<p class="form-footer">New student? <a href="{{ url_for('register') }}">Create an account</a>.</p>
+{% endblock %}
