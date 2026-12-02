@@ -11,5 +11,5 @@ if (!$conn) {
     die("Database connection failed: " . mysqli_connect_error());
 }
 
-echo "Database connected successfully!";
+mysqli_set_charset($conn, "utf8mb4");
 ?>

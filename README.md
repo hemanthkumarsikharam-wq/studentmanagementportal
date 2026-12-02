@@ -33,7 +33,7 @@ Open terminal inside the project folder and run:
 
 python main.py
 
-## Run the PHP Registration Page
+## Run the PHP Student Portal
 
 1. Create the `StudentManagementDB` database in MySQL if it does not exist.
 2. Import `schema.sql` into that database.
@@ -44,4 +44,8 @@ python main.py
    php -S 127.0.0.1:8000
    ```
 
-5. Open `http://127.0.0.1:8000/register.php` in your browser.
+5. Open `http://127.0.0.1:8000/register.php` in your browser to register or log in.
+6. Log in using your roll number or email and the password you registered with.
+   The dashboard shows only the profile linked to the signed-in student account.
+
+The Python `main.py` application remains a separate terminal-based program.
