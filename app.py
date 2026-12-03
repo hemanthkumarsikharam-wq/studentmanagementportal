@@ -76,7 +76,7 @@ def create_app(test_config=None):
 
     @app.route("/")
     def index():
-        return render_template("index.html")
+        return render_template("portal.html", page="home")
 
     @app.route("/register", methods=["GET", "POST"])
     def register():
@@ -105,15 +105,15 @@ def create_app(test_config=None):
                     raise ValidationError("Password must contain at least 8 characters.")
             except ValidationError as error:
                 flash(str(error), "error")
-                return render_template("register.html", student=student), 400
+                return render_template("portal.html", page="register", student=student), 400
 
             existing_students = file_handler.read_students()
             if any(row["student_id"] == student["student_id"] for row in existing_students):
                 flash("Student ID already exists.", "error")
-                return render_template("register.html", student=student), 409
+                return render_template("portal.html", page="register", student=student), 409
             if any(row["email"].casefold() == student["email"].casefold() for row in existing_students):
                 flash("Email already exists.", "error")
-                return render_template("register.html", student=student), 409
+                return render_template("portal.html", page="register", student=student), 409
 
             try:
                 with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
@@ -128,15 +128,15 @@ def create_app(test_config=None):
                     file_handler.add_student(student)
             except sqlite3.IntegrityError:
                 flash("An account already exists for that student ID or email.", "error")
-                return render_template("register.html", student=student), 409
+                return render_template("portal.html", page="register", student=student), 409
             except ValueError as error:
                 flash(str(error), "error")
-                return render_template("register.html", student=student), 409
+                return render_template("portal.html", page="register", student=student), 409
 
             flash("Registration complete. You can now log in.", "success")
             return redirect(url_for("login"))
 
-        return render_template("register.html", student={})
+        return render_template("portal.html", page="register", student={})
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -164,9 +164,9 @@ def create_app(test_config=None):
                 return redirect(url_for("dashboard"))
 
             flash("Invalid student ID/email or password.", "error")
-            return render_template("login.html"), 401
+            return render_template("portal.html", page="login"), 401
 
-        return render_template("login.html")
+        return render_template("portal.html", page="login")
 
     @app.route("/dashboard")
     @login_required
@@ -177,7 +177,7 @@ def create_app(test_config=None):
             session.clear()
             abort(404, description="The student record for this account no longer exists.")
 
-        return render_template("dashboard.html", student=student)
+        return render_template("portal.html", page="dashboard", student=student)
 
     @app.route("/logout", methods=["POST"])
     @login_required

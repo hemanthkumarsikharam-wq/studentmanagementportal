@@ -52,6 +52,10 @@ log in with their student ID or email, and view only their own profile. Student
 records continue to be stored in `data/students.csv`; login credentials are
 stored separately in `data/accounts.sqlite3`.
 
+The Flask pages share one UI template at `templates/portal.html`, with its
+styles and JavaScript included in the HTML. The Flask server is still required
+for registration, sign-in, and student data.
+
 The existing command-line application is still available with `python main.py`.
 
 ## GitHub Pages Preview
