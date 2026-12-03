@@ -1,37 +1,34 @@
 # Student Management System
 
+## Description
+
+A modular student management system developed with Python, object-oriented
+programming, and advanced Python concepts. It includes a command-line
+application and a Flask web portal.
+
 ## Features
 
-- Add student
-- View students
-- Search student
-- Update student
-- Delete student
-- Generate student report
-- Export CSV data to JSON
-- Input validation
-- Custom exceptions
-- Logging
-- Configuration management
-- Modular Python files
+- Add, view, search, update, and delete students
+- Generate student reports
+- Calculate averages and count students
+- Store and export student data using CSV and JSON
+- Validate input and handle application errors
+- Logging and configuration management
+- Student registration, login, and dashboard in the Flask portal
 
-## Technologies
+## OOP and Advanced Python Concepts
 
-- Python
-- CSV
-- JSON
-- File Handling
-- Functions
-- Modules
-- Exception Handling
-- Logging
-- Data Validation
+- Classes, objects, inheritance, polymorphism, abstraction, and encapsulation
+- Decorators, iterators, generators, modules, and packages
+- Exception handling and file handling
 
-## Run Application
+## Run the Command-Line Application
 
-Open terminal inside the project folder and run:
+Open a terminal in the project folder and run:
 
+```sh
 python main.py
+```
 
 ## Run the Python Web Portal
 
@@ -47,16 +44,13 @@ Start the Flask web app:
 python app.py
 ```
 
-Open `http://127.0.0.1:8001` in your browser. Students can register an account,
-log in with their student ID or email, and view only their own profile. Student
-records continue to be stored in `data/students.csv`; login credentials are
+Open `http://127.0.0.1:8001` in your browser. Students can register an
+account, log in with their student ID or email, and view their own profile.
+Student records are stored in `data/students.csv`; login credentials are
 stored separately in `data/accounts.sqlite3`.
 
-The Flask pages share one UI template at `templates/portal.html`, with its
-styles and JavaScript included in the HTML. The Flask server is still required
-for registration, sign-in, and student data.
-
-The existing command-line application is still available with `python main.py`.
+The Flask pages use `templates/portal.html`. The Flask server is required for
+registration, sign-in, and student data.
 
 ## GitHub Pages Preview
 

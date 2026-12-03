@@ -1,64 +1,153 @@
-from student_manager import StudentManager
-from exceptions import StudentManagementError
-from logger import logger
+import os
+
+from models.student import Student
+from services.student_service import StudentService
+from units.validators import (
+    validate_roll,
+    validate_name,
+    validate_marks
+)
+from units.decorators import log_action
 
 
-def display_menu():
-    print("\n===== STUDENT MANAGEMENT SYSTEM =====")
-    print("1. Add Student")
-    print("2. View Students")
-    print("3. Search Student")
-    print("4. Update Student")
-    print("5. Delete Student")
-    print("6. Generate Report")
-    print("7. Export to JSON")
-    print("8. Exit")
+FILE_PATH = os.path.join(
+    os.path.dirname(__file__),
+    "data",
+    "students.json"
+)
+
+service = StudentService(FILE_PATH)
+
+
+@log_action
+def add_student():
+    try:
+        roll = int(input("Enter roll number: "))
+        name = input("Enter student name: ")
+        marks = float(input("Enter marks: "))
+
+        roll = validate_roll(roll)
+        name = validate_name(name)
+        marks = validate_marks(marks)
+
+        student = Student(roll, name, marks)
+        service.add_student(student)
+
+        print("Student added successfully.")
+
+    except ValueError as error:
+        print(f"Error: {error}")
+
+
+@log_action
+def display_students():
+    service.display_students()
+
+
+@log_action
+def search_student():
+    try:
+        roll = int(input("Enter roll number: "))
+        roll = validate_roll(roll)
+
+        student = service.search_student(roll)
+
+        if student:
+            print(student)
+        else:
+            print("Student not found.")
+
+    except ValueError as error:
+        print(f"Error: {error}")
+
+
+@log_action
+def update_student():
+    try:
+        roll = int(input("Enter roll number: "))
+        name = input("Enter new name: ")
+        marks = float(input("Enter new marks: "))
+
+        roll = validate_roll(roll)
+        name = validate_name(name)
+        marks = validate_marks(marks)
+
+        service.update_student(roll, name, marks)
+
+        print("Student updated successfully.")
+
+    except ValueError as error:
+        print(f"Error: {error}")
+
+
+@log_action
+def delete_student():
+    try:
+        roll = int(input("Enter roll number: "))
+        roll = validate_roll(roll)
+
+        service.delete_student(roll)
+
+        print("Student deleted successfully.")
+
+    except ValueError as error:
+        print(f"Error: {error}")
+
+
+@log_action
+def calculate_average():
+    average = service.calculate_average()
+    print(f"Average Marks: {average:.2f}")
+
+
+@log_action
+def display_count():
+    print(f"Total Students: {service.count_students()}")
+
+
+def display_using_generator():
+    for student in service.get_students_generator():
+        print(student)
 
 
 def main():
-    manager = StudentManager()
-
     while True:
-        display_menu()
+        print("\n===================================")
+        print("      STUDENT MANAGEMENT SYSTEM")
+        print("===================================")
+        print("1. Add Student")
+        print("2. Display Students")
+        print("3. Search Student")
+        print("4. Update Student")
+        print("5. Delete Student")
+        print("6. Calculate Average")
+        print("7. Count Students")
+        print("8. Display Using Generator")
+        print("9. Exit")
 
-        try:
-            choice = input("Enter your choice: ").strip()
+        choice = input("Enter your choice: ")
 
-            if choice == "1":
-                manager.add_student()
-
-            elif choice == "2":
-                manager.view_students()
-
-            elif choice == "3":
-                manager.search_student()
-
-            elif choice == "4":
-                manager.update_student()
-
-            elif choice == "5":
-                manager.delete_student()
-
-            elif choice == "6":
-                manager.generate_report()
-
-            elif choice == "7":
-                manager.export_json()
-
-            elif choice == "8":
-                print("Program closed.")
-                break
-
-            else:
-                print("Invalid choice.")
-
-        except StudentManagementError as e:
-            print(f"Error: {e}")
-            logger.error(str(e))
-
-        except Exception as e:
-            print(f"Unexpected error: {e}")
-            logger.exception("Unexpected error occurred")
+        if choice == "1":
+            add_student()
+        elif choice == "2":
+            display_students()
+        elif choice == "3":
+            search_student()
+        elif choice == "4":
+            update_student()
+        elif choice == "5":
+            delete_student()
+        elif choice == "6":
+            calculate_average()
+        elif choice == "7":
+            display_count()
+        elif choice == "8":
+            display_using_generator()
+        elif choice == "9":
+            print("Thank you!")
+            break
+        else:
+            print("Invalid choice.")
 
 
 if __name__ == "__main__":
