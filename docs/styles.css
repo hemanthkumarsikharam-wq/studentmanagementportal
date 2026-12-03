@@ -102,6 +102,21 @@ button:disabled, input:disabled {
     font-size: 14px;
 }
 
+.project-files {
+    margin-top: 32px;
+}
+
+.project-files h3 {
+    margin-top: 20px;
+}
+
+.file-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 6px 20px;
+    padding-left: 20px;
+}
+
 .profile {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
