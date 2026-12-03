@@ -3,7 +3,7 @@ class StudentManagementError(Exception):
     pass
 
 
-class ValidationError(StudentManagementError):
+class ValidationError(StudentManagementError, ValueError):
     """Raised when student data is invalid."""
     pass
 
