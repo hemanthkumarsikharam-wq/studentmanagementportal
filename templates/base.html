@@ -3,18 +3,50 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f3">
     <title>{% block title %}Student Portal{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
 </head>
 <body>
-<main>
+<div class="site-shell">
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('index') }}" aria-label="Student Portal home">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span>student<span class="brand-light">space</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+            {% if session.get("student_id") %}
+                <a class="nav-link" href="{{ url_for('dashboard') }}">My dashboard</a>
+                <form class="nav-logout" method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="nav-button" type="submit">Log out</button>
+                </form>
+            {% else %}
+                <a class="nav-link" href="{{ url_for('login') }}">Sign in</a>
+                <a class="button button-small" href="{{ url_for('register') }}">Create account</a>
+            {% endif %}
+        </nav>
+    </header>
+
     {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p class="message {{ category }}">{{ message }}</p>
-        {% endfor %}
+        {% if messages %}
+            <div class="flash-stack" aria-live="polite">
+                {% for category, message in messages %}
+                    <p class="message {{ category }}" role="status">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
     {% endwith %}
-    {% block content %}{% endblock %}
-</main>
+
+    <main class="page-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <span>Made for your next chapter.</span>
+        <span>Student Space <span aria-hidden="true">·</span> Your learning, in one place</span>
+    </footer>
+</div>
 <script src="{{ url_for('static', filename='js/portal.js') }}" defer></script>
 </body>
 </html>

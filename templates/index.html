@@ -1,16 +1,71 @@
 {% extends "base.html" %}
 
-{% block title %}Student Portal{% endblock %}
+{% block title %}Student Space | Your learning, in one place{% endblock %}
 
 {% block content %}
-<h1>Student Management Portal</h1>
-<p>Register or sign in to view your student profile.</p>
-<nav class="portal-links" aria-label="Account options">
-    {% if session.get("student_id") %}
-        <a class="button" href="{{ url_for('dashboard') }}">Open dashboard</a>
-    {% else %}
-        <a class="button" href="{{ url_for('login') }}">Login</a>
-        <a class="button secondary" href="{{ url_for('register') }}">Register</a>
-    {% endif %}
-</nav>
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> A calmer way to keep on track</p>
+        <h1>Your student life,<br><span>all in one space.</span></h1>
+        <p class="hero-intro">Keep your academic profile close, check in on your progress, and make room for what comes next.</p>
+        <div class="hero-actions">
+            {% if session.get("student_id") %}
+                <a class="button" href="{{ url_for('dashboard') }}">Go to my dashboard <span aria-hidden="true">→</span></a>
+            {% else %}
+                <a class="button" href="{{ url_for('register') }}">Get started <span aria-hidden="true">→</span></a>
+                <a class="text-link" href="{{ url_for('login') }}">I already have an account</a>
+            {% endif %}
+        </div>
+        <div class="hero-note">
+            <span class="note-icon" aria-hidden="true">✓</span>
+            <span>Simple, secure, and made for students.</span>
+        </div>
+    </div>
+
+    <div class="hero-art" aria-label="Illustration of a student dashboard">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="preview-card">
+            <div class="preview-topline">
+                <div>
+                    <p class="preview-label">YOUR SPACE</p>
+                    <p class="preview-title">A little progress adds up.</p>
+                </div>
+                <span class="preview-sparkle" aria-hidden="true">✳</span>
+            </div>
+            <div class="preview-score">
+                <div class="preview-ring"><span>88<small>%</small></span></div>
+                <div>
+                    <p class="preview-score-title">Keep showing up</p>
+                    <p class="preview-score-note">Every step moves you forward.</p>
+                </div>
+            </div>
+            <div class="preview-divider"></div>
+            <div class="preview-course">
+                <span class="course-icon" aria-hidden="true">✦</span>
+                <span><small>YOUR COURSE</small><strong>A path that's yours</strong></span>
+                <span class="course-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="preview-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="floating-note"><span aria-hidden="true">✦</span> One step at a time</div>
+        <span class="art-star star-one" aria-hidden="true">✳</span>
+        <span class="art-star star-two" aria-hidden="true">✦</span>
+    </div>
+</section>
+
+<section class="value-strip" aria-label="Portal benefits">
+    <article class="value-item">
+        <span class="value-number">01</span>
+        <div><h2>Your details, at a glance</h2><p>Find your student profile whenever you need it.</p></div>
+    </article>
+    <article class="value-item">
+        <span class="value-number">02</span>
+        <div><h2>A space that feels simple</h2><p>Clear, focused pages that work on any screen.</p></div>
+    </article>
+    <article class="value-item">
+        <span class="value-number">03</span>
+        <div><h2>Yours from day one</h2><p>Create an account and make the portal your own.</p></div>
+    </article>
+</section>
 {% endblock %}

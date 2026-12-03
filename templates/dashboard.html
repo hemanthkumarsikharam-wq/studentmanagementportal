@@ -1,22 +1,61 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard | Student Portal{% endblock %}
+{% block title %}My dashboard | Student Space{% endblock %}
 
 {% block content %}
-<h1>Student Dashboard</h1>
-<p>Welcome, {{ student["name"] }}.</p>
+<section class="dashboard-page">
+    <div class="dashboard-heading">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL SPACE</p>
+            <h1>Student Dashboard</h1>
+            <p class="dashboard-intro">Welcome, {{ student["name"] }}. Here’s your profile, all in one place.</p>
+        </div>
+        <button class="button button-outline" type="button" onclick="window.print()">Print profile <span aria-hidden="true">↗</span></button>
+    </div>
 
-<dl class="profile" aria-label="Your student profile">
-    <div><dt>Student ID</dt><dd>{{ student["student_id"] }}</dd></div>
-    <div><dt>Name</dt><dd>{{ student["name"] }}</dd></div>
-    <div><dt>Age</dt><dd>{{ student["age"] }}</dd></div>
-    <div><dt>Course</dt><dd>{{ student["course"] }}</dd></div>
-    <div><dt>Marks</dt><dd>{{ student["marks"] }}</dd></div>
-    <div><dt>Email</dt><dd>{{ student["email"] }}</dd></div>
-</dl>
+    <div class="dashboard-grid">
+        <section class="score-card" aria-labelledby="score-title">
+            <div class="card-heading">
+                <div><p class="card-kicker">A LOOK AT YOUR PROGRESS</p><h2 id="score-title">Your marks</h2></div>
+                <span class="card-sparkle" aria-hidden="true">✳</span>
+            </div>
+            <div class="score-content">
+                <div class="score-ring" data-score-ring data-score="{{ student['marks'] }}">
+                    <svg viewBox="0 0 112 112" aria-hidden="true">
+                        <circle class="score-ring-track" cx="56" cy="56" r="48"></circle>
+                        <circle class="score-ring-progress" cx="56" cy="56" r="48"></circle>
+                    </svg>
+                    <div class="score-value"><strong data-score-value>{{ student["marks"] }}</strong><span>out of 100</span></div>
+                </div>
+                <div class="score-copy">
+                    <p class="score-callout">You’re moving forward.</p>
+                    <p>Your marks are one part of your story. Keep learning at your own pace.</p>
+                </div>
+            </div>
+            <div class="score-bottom"><span>STUDENT ID</span><strong>{{ student["student_id"] }}</strong></div>
+        </section>
 
-<form method="post" action="{{ url_for('logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Log out</button>
-</form>
+        <section class="profile-card" aria-labelledby="profile-title">
+            <div class="card-heading profile-heading">
+                <div><p class="card-kicker">THE DETAILS</p><h2 id="profile-title">Your profile</h2></div>
+                <span class="profile-avatar" aria-hidden="true">{{ student["name"][:1]|upper }}</span>
+            </div>
+            <dl class="profile">
+                <div class="profile-detail"><dt>Full name</dt><dd>{{ student["name"] }}</dd></div>
+                <div class="profile-detail"><dt>Course</dt><dd>{{ student["course"] }}</dd></div>
+                <div class="profile-detail"><dt>Age</dt><dd>{{ student["age"] }} years</dd></div>
+                <div class="profile-detail"><dt>Email address</dt><dd>{{ student["email"] }}</dd></div>
+            </dl>
+            <div class="profile-actions">
+                <button class="text-action" type="button" data-copy-id="{{ student['student_id'] }}">Copy student ID <span aria-hidden="true">▣</span></button>
+                <span class="copy-feedback" data-copy-feedback aria-live="polite"></span>
+            </div>
+        </section>
+    </div>
+
+    <aside class="dashboard-note">
+        <span class="note-icon" aria-hidden="true">✦</span>
+        <p><strong>Keep going, {{ student["name"].split()[0] }}.</strong> Small steps make a meaningful difference.</p>
+    </aside>
+</section>
 {% endblock %}
