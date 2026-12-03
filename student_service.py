@@ -1,7 +1,8 @@
 import json
 import os
 
-from models.student import Student
+from student import Student
+
 
 class StudentIterator:
 

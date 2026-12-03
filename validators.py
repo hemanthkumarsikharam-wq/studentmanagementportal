@@ -48,6 +48,7 @@ def validate_course(course):
 
 
 def validate_marks(marks):
+    original_marks = marks
     marks = str(marks).strip()
     try:
         parsed_marks = float(marks)
@@ -57,7 +58,7 @@ def validate_marks(marks):
     if not math.isfinite(parsed_marks) or parsed_marks < 0 or parsed_marks > 100:
         raise ValidationError("Marks must be between 0 and 100.")
 
-    return marks
+    return original_marks
 
 
 def validate_email(email):

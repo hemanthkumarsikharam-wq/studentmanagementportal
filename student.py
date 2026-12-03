@@ -1,4 +1,6 @@
-from models.person import Person
+from person import Person
+
+
 class Student(Person):
     def __init__(self, roll, name, marks):
         super().__init__(name)

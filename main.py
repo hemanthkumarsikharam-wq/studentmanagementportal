@@ -1,13 +1,13 @@
 import os
 
-from models.student import Student
-from services.student_service import StudentService
-from units.validators import (
+from student import Student
+from student_service import StudentService
+from validators import (
     validate_roll,
     validate_name,
     validate_marks
 )
-from units.decorators import log_action
+from decorators import log_action
 
 
 FILE_PATH = os.path.join(
