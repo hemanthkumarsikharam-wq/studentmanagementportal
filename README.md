@@ -4,7 +4,7 @@
 
 A modular student management system developed with Python, object-oriented
 programming, and advanced Python concepts. It includes a command-line
-application and a Flask web portal.
+application, a Flask account portal, and a Django student-records application.
 
 ## Features
 
@@ -15,6 +15,7 @@ application and a Flask web portal.
 - Validate input and handle application errors
 - Logging and configuration management
 - Student registration, login, and dashboard in the Flask portal
+- Authenticated student-record management in the Django portal
 
 ## OOP and Advanced Python Concepts
 
@@ -51,6 +52,49 @@ stored separately in `data/accounts.sqlite3`.
 
 The Flask pages use `templates/portal.html`. The Flask server is required for
 registration, sign-in, and student data.
+
+## Run the Django Student Records Portal
+
+Install the dependencies if you have not already:
+
+```sh
+python -m pip install -r requirements.txt
+```
+
+Create the Django database tables and an administrator account:
+
+```sh
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+Start the Django development server:
+
+```sh
+python manage.py runserver
+```
+
+Open `http://127.0.0.1:8000/` to create an account or sign in. Registered users
+can search, add, edit, and delete student records. Use
+`python manage.py createsuperuser` to create an administrator for Django's
+`/admin/` interface. Django records and user accounts are stored in
+`data/django.sqlite3`, separately from the Flask portal's CSV and account
+database.
+
+The Django student directory supports filtering by course and marks, searching
+across student and course details, selectable ordering, and summaries of the
+filtered records. Courses are stored as related records and reused when a
+student is entered with an existing course name. Student create, update, and
+delete operations run transactionally; the directory uses indexed fields and
+loads related courses efficiently. The course migration preserves existing
+student course names.
+
+The Django project is organized into `student_portal/` for settings and root
+routing, `student_records/` for the student model, form, views, and app routes,
+and shared `templates/` and `static/` resources. Configure production
+deployments with `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, and
+`DJANGO_ALLOWED_HOSTS`; the default key and debug setting are for local
+development only.
 
 ## GitHub Pages Preview
 
