@@ -1,28 +1,19 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login Preview | Student Portal</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<main class="card">
-    <a class="back-link" href="index.html">Student Portal</a>
-    <h1>Login</h1>
-    <p class="notice">Preview only: GitHub Pages cannot authenticate users.</p>
+{% extends "base.html" %}
 
-    <form>
-        <label for="identity">Student ID or Email</label>
-        <input id="identity" type="text" autocomplete="username" disabled>
+{% block title %}Sign in{% endblock %}
 
-        <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password" disabled>
-
-        <button type="button" disabled>Login unavailable in static preview</button>
-    </form>
-
-    <p class="hint"><a href="register.html">Create an account</a></p>
-</main>
-</body>
-</html>
+{% block content %}
+    <section class="auth-card">
+        <h1>Sign in</h1>
+        <form method="post" class="stack-form">
+            {% csrf_token %}
+            {% include "partials/form_fields.html" with form=form %}
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+            <button class="button" type="submit">Sign in</button>
+        </form>
+        <a class="auth-switch" href="{% url 'signup' %}">Create account</a>
+        <a class="auth-switch" href="{% url 'password_reset' %}">Forgot your password?</a>
+    </section>
+{% endblock %}
