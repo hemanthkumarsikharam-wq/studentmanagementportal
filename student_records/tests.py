@@ -25,6 +25,12 @@ class StudentPortalTests(TestCase):
             "marks": "91.50",
         }
 
+    def create_student_record(self, **overrides):
+        data = {**self.student_data, **overrides}
+        course_name = data.pop("course")
+        data["course"], _ = Course.objects.get_or_create(name=course_name)
+        return Student.objects.create(**data)
+
     def test_home_offers_create_account_and_sign_in(self):
         response = self.client.get(reverse("student_records:home"))
 
@@ -166,7 +172,7 @@ class StudentPortalTests(TestCase):
         create_url = reverse("student_records:student-create")
         self.assertEqual(self.client.get(create_url).status_code, 200)
 
-        student = Student.objects.create(**self.student_data)
+        student = self.create_student_record()
         edit_url = reverse("student_records:student-update", args=[student.pk])
         delete_url = reverse("student_records:student-delete", args=[student.pk])
 
@@ -174,7 +180,7 @@ class StudentPortalTests(TestCase):
         self.assertContains(self.client.get(delete_url), "Remove Avery Morgan?")
 
     def test_update_student(self):
-        student = Student.objects.create(**self.student_data)
+        student = self.create_student_record()
         updated_data = {**self.student_data, "course": "Data Science"}
 
         response = self.client.post(
@@ -187,7 +193,7 @@ class StudentPortalTests(TestCase):
         self.assertEqual(student.course.name, "Data Science")
 
     def test_delete_student(self):
-        student = Student.objects.create(**self.student_data)
+        student = self.create_student_record()
 
         response = self.client.post(
             reverse("student_records:student-delete", args=[student.pk]),

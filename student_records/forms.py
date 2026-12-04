@@ -35,7 +35,6 @@ class StudentForm(forms.ModelForm):
             "student_id",
             "name",
             "age",
-            "course",
             "email",
             "marks",
         ]
