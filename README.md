@@ -53,6 +53,8 @@ password; signed-in users can change it from their dashboard. Changing a
 password and logging in again revoke older sessions for that account. Set
 `STUDENT_PORTAL_SECRET` to a stable, secret value and
 `STUDENT_PORTAL_COOKIE_SECURE=1` when serving the Flask portal over HTTPS.
+Flask sign-in sessions expire after eight hours and are not extended by
+activity.
 
 The Flask pages use `templates/portal.html`. The Flask server is required for
 registration, sign-in, and student data.
@@ -113,7 +115,7 @@ deployments with `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, and
 `DJANGO_ALLOWED_HOSTS`; configure HTTPS and the email settings above for
 production, and set `DJANGO_SECURE_SSL_REDIRECT=1` when TLS terminates at the
 Django server. The default key and debug setting are for local development
-only.
+only. Authenticated Django sessions expire after eight hours.
 
 ## GitHub Pages Preview
 

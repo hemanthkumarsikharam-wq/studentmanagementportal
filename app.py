@@ -2,6 +2,7 @@ import hmac
 import os
 import secrets
 import sqlite3
+from datetime import timedelta
 from functools import wraps
 
 from flask import (
@@ -37,6 +38,8 @@ def create_app(test_config=None):
         AUTH_DB_FILE=AUTH_DB_FILE,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        SESSION_REFRESH_EACH_REQUEST=False,
         SESSION_COOKIE_SECURE=os.environ.get(
             "STUDENT_PORTAL_COOKIE_SECURE", ""
         ).strip().lower() in {"1", "true", "yes"},
@@ -201,6 +204,7 @@ def create_app(test_config=None):
                         (session_token, account["student_id"]),
                     )
                 session.clear()
+                session.permanent = True
                 session["student_id"] = account["student_id"]
                 session["session_token"] = session_token
                 csrf_token()

@@ -1,5 +1,6 @@
 import re
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core import mail
@@ -173,6 +174,64 @@ class StudentPortalTests(TestCase):
             response,
             f"{reverse('login')}?next={reverse('student_records:student-list')}",
         )
+
+    def test_anonymous_user_cannot_mutate_student_records(self):
+        self.client.logout()
+        student = self.create_student_record()
+
+        create_response = self.client.post(
+            reverse("student_records:student-create"),
+            self.student_data,
+        )
+        delete_response = self.client.post(
+            reverse("student_records:student-delete", args=[student.pk]),
+        )
+
+        self.assertEqual(create_response.status_code, 302)
+        self.assertEqual(delete_response.status_code, 302)
+        self.assertEqual(Student.objects.count(), 1)
+        self.assertTrue(Student.objects.filter(pk=student.pk).exists())
+
+    def test_login_session_expires_and_logout_requires_post(self):
+        self.client.logout()
+
+        self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
+        response = self.client.post(
+            reverse("login"),
+            {"username": "portal-admin", "password": "test-password"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.cookies[settings.SESSION_COOKIE_NAME]["max-age"],
+            8 * 60 * 60,
+        )
+        self.assertEqual(self.client.post(reverse("logout")).status_code, 302)
+        self.assertNotIn(
+            "_auth_user_id",
+            self.client.session,
+        )
+
+    def test_authenticated_user_without_edit_permission_cannot_mutate_records(self):
+        read_only_user = get_user_model().objects.create_user(
+            username="read-only",
+            password="another-test-password",
+        )
+        self.client.force_login(read_only_user)
+        student = self.create_student_record()
+
+        create_response = self.client.post(
+            reverse("student_records:student-create"),
+            {**self.student_data, "student_id": "STU-2000"},
+        )
+        delete_response = self.client.post(
+            reverse("student_records:student-delete", args=[student.pk]),
+        )
+
+        self.assertEqual(create_response.status_code, 403)
+        self.assertEqual(delete_response.status_code, 403)
+        self.assertEqual(Student.objects.count(), 1)
+        self.assertTrue(Student.objects.filter(pk=student.pk).exists())
 
     def test_student_form_rejects_marks_outside_range(self):
         invalid_data = {**self.student_data, "marks": "101"}

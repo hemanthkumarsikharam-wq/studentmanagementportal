@@ -80,6 +80,12 @@ class PortalTestCase(unittest.TestCase):
         )
         self.assertIn(b"Student Dashboard", login.data)
         self.assertIn(b"Test Student", login.data)
+        with self.client.session_transaction() as session:
+            self.assertTrue(session.permanent)
+        self.assertEqual(
+            self.client.application.permanent_session_lifetime.total_seconds(),
+            8 * 60 * 60,
+        )
 
         parser = CsrfTokenParser()
         parser.feed(login.get_data(as_text=True))
@@ -199,6 +205,12 @@ class PortalTestCase(unittest.TestCase):
 
         self.assertIn(b"Test Student", response.data)
         self.assertNotIn(b"Other Student", response.data)
+
+    def test_dashboard_requires_login_and_logout_requires_post(self):
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.get("/logout").status_code, 405)
 
 
 if __name__ == "__main__":
