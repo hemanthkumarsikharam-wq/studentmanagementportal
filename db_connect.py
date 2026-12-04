@@ -15,10 +15,19 @@ def initialize_auth_database(database_path):
             CREATE TABLE IF NOT EXISTS accounts (
                 student_id TEXT PRIMARY KEY,
                 email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                password_hash TEXT NOT NULL
+                password_hash TEXT NOT NULL,
+                session_token TEXT
             )
             """
         )
+        columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(accounts)")
+        }
+        if "session_token" not in columns:
+            connection.execute(
+                "ALTER TABLE accounts ADD COLUMN session_token TEXT"
+            )
         connection.commit()
     finally:
         connection.close()

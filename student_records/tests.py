@@ -1,5 +1,10 @@
+import re
+
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.core import mail
 from django.test import TestCase
+from django.test import override_settings
 from django.urls import reverse
 
 from .forms import StudentFilterForm, StudentForm
@@ -12,6 +17,18 @@ class StudentPortalTests(TestCase):
         cls.user = get_user_model().objects.create_user(
             username="portal-admin",
             password="test-password",
+            email="portal-admin@example.test",
+        )
+        cls.user.user_permissions.add(
+            *Permission.objects.filter(
+                content_type__app_label="student_records",
+                codename__in=(
+                    "view_student",
+                    "add_student",
+                    "change_student",
+                    "delete_student",
+                ),
+            )
         )
 
     def setUp(self):
@@ -45,7 +62,7 @@ class StudentPortalTests(TestCase):
         self.assertContains(response, "Create account")
         self.assertContains(response, "Email")
 
-    def test_registration_creates_account_that_can_manage_records(self):
+    def test_registration_creates_view_only_account(self):
         self.client.logout()
         registration_data = {
             "username": "new-record-manager",
@@ -61,6 +78,9 @@ class StudentPortalTests(TestCase):
         self.assertTrue(user.is_active)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
+        self.assertTrue(user.has_perm("student_records.view_student"))
+        self.assertFalse(user.has_perm("student_records.add_student"))
+        self.assertTrue(user.groups.filter(name="Student viewers").exists())
 
         response = self.client.post(
             reverse("login"),
@@ -72,6 +92,77 @@ class StudentPortalTests(TestCase):
         )
 
         self.assertContains(response, "Student directory")
+        self.assertEqual(
+            self.client.get(reverse("student_records:student-create")).status_code,
+            403,
+        )
+        student = self.create_student_record()
+        self.assertEqual(
+            self.client.get(
+                reverse("student_records:student-update", args=[student.pk])
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse("student_records:student-delete", args=[student.pk])
+            ).status_code,
+            403,
+        )
+
+    def test_password_change_updates_credentials(self):
+        response = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "test-password",
+                "new_password1": "A-different-long-passphrase-937",
+                "new_password2": "A-different-long-passphrase-937",
+            },
+        )
+
+        self.assertRedirects(response, reverse("password_change_done"))
+        self.user.refresh_from_db()
+        self.assertTrue(
+            self.user.check_password("A-different-long-passphrase-937")
+        )
+
+    def test_password_reset_page_renders(self):
+        self.client.logout()
+
+        response = self.client.get(reverse("password_reset"))
+
+        self.assertContains(response, "Reset password")
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_password_reset_link_changes_password(self):
+        self.client.logout()
+        response = self.client.post(
+            reverse("password_reset"),
+            {"email": "portal-admin@example.test"},
+        )
+        self.assertRedirects(response, reverse("password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+
+        match = re.search(
+            r"http://testserver(/accounts/reset/[^\s]+)",
+            mail.outbox[0].body,
+        )
+        self.assertIsNotNone(match)
+        reset_path = match.group(1)
+        response = self.client.get(reset_path, follow=True)
+        self.assertEqual(response.status_code, 200)
+        new_password = "replacement-credential-2026!"
+        response = self.client.post(
+            response.request["PATH_INFO"],
+            {
+                "new_password1": new_password,
+                "new_password2": new_password,
+            },
+        )
+
+        self.assertRedirects(response, reverse("password_reset_complete"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new_password))
 
     def test_student_list_requires_authentication(self):
         self.client.logout()

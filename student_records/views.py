@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db import transaction
 from django.db.models import Avg, Count, Max, Q
@@ -27,7 +27,8 @@ class AccountCreateView(SuccessMessageMixin, CreateView):
     success_message = "Account created. You can now sign in."
 
 
-class StudentListView(LoginRequiredMixin, ListView):
+class StudentListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    permission_required = "student_records.view_student"
     model = Student
     template_name = "student_records/student_list.html"
     context_object_name = "students"
@@ -76,7 +77,13 @@ class StudentListView(LoginRequiredMixin, ListView):
         return context
 
 
-class StudentCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class StudentCreateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    SuccessMessageMixin,
+    CreateView,
+):
+    permission_required = "student_records.add_student"
     model = Student
     form_class = StudentForm
     template_name = "student_records/student_form.html"
@@ -88,7 +95,13 @@ class StudentCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return super().form_valid(form)
 
 
-class StudentUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class StudentUpdateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    SuccessMessageMixin,
+    UpdateView,
+):
+    permission_required = "student_records.change_student"
     model = Student
     form_class = StudentForm
     template_name = "student_records/student_form.html"
@@ -100,7 +113,8 @@ class StudentUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         return super().form_valid(form)
 
 
-class StudentDeleteView(LoginRequiredMixin, DeleteView):
+class StudentDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    permission_required = "student_records.delete_student"
     model = Student
     template_name = "student_records/student_confirm_delete.html"
     success_url = reverse_lazy("student_records:student-list")

@@ -1509,6 +1509,7 @@ h2 {
         <nav class="site-nav" aria-label="Main navigation">
             {% if session.get("student_id") %}
                 <a class="nav-link" href="{{ url_for('dashboard') }}">My dashboard</a>
+                <a class="nav-link" href="{{ url_for('change_password') }}">Change password</a>
                 <form class="nav-logout" method="post" action="{{ url_for('logout') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="nav-button" type="submit">Log out</button>
@@ -1654,12 +1655,12 @@ h2 {
                         <div class="field field-full">
                             <label for="password">Create a password</label>
                             <div class="password-field">
-                                <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required aria-describedby="password-help">
+                                <input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="At least 12 characters" required aria-describedby="password-help">
                                 <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button>
                             </div>
                             <div class="password-feedback" id="password-help">
                                 <span class="password-meter" data-password-meter aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                                <span data-password-label aria-live="polite">Use at least 8 characters.</span>
+                                <span data-password-label aria-live="polite">Use at least 12 characters.</span>
                             </div>
                         </div>
                         <button class="button form-submit field-full" type="submit">Create account <span aria-hidden="true">→</span></button>
@@ -1672,6 +1673,37 @@ h2 {
                     <blockquote>A new beginning is just one small step away.</blockquote>
                     <p class="aside-caption">Your student space is waiting.</p>
                     <div class="aside-footer"><span class="aside-sparkle" aria-hidden="true">✳</span> START WITH WHAT YOU KNOW</div>
+                </aside>
+            </section>
+        {% elif page == "change_password" %}
+            <section class="auth-layout">
+                <div class="auth-panel">
+                    <a class="back-link" href="{{ url_for('dashboard') }}"><span aria-hidden="true">←</span> Back to dashboard</a>
+                    <p class="eyebrow">ACCOUNT SECURITY</p>
+                    <h1>Change your<br>password.</h1>
+                    <p class="auth-intro">Choose a new password with at least 12 characters.</p>
+                    <form class="portal-form" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="field">
+                            <label for="current-password">Current password</label>
+                            <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+                        </div>
+                        <div class="field">
+                            <label for="new-password">New password</label>
+                            <input id="new-password" name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+                        </div>
+                        <div class="field">
+                            <label for="confirm-password">Confirm new password</label>
+                            <input id="confirm-password" name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+                        </div>
+                        <button class="button form-submit" type="submit">Update password</button>
+                    </form>
+                </div>
+                <aside class="auth-aside">
+                    <div class="aside-pattern" aria-hidden="true"></div>
+                    <span class="aside-quote-mark" aria-hidden="true">✦</span>
+                    <blockquote>Keeping your account secure starts with a strong password.</blockquote>
+                    <p class="aside-caption">Your account, protected.</p>
                 </aside>
             </section>
         {% else %}
@@ -1772,12 +1804,12 @@ if (password && passwordMeter && passwordLabel) {
         const value = password.value;
         if (!value) {
             passwordMeter.removeAttribute("data-strength");
-            passwordLabel.textContent = "Use at least 8 characters.";
+            passwordLabel.textContent = "Use at least 12 characters.";
             return;
         }
 
         const strength = [
-            value.length >= 8,
+            value.length >= 12,
             /[a-z]/.test(value) && /[A-Z]/.test(value),
             /\d/.test(value),
             /[^A-Za-z0-9]/.test(value),

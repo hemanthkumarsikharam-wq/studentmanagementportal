@@ -37,6 +37,9 @@ def create_app(test_config=None):
         AUTH_DB_FILE=AUTH_DB_FILE,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get(
+            "STUDENT_PORTAL_COOKIE_SECURE", ""
+        ).strip().lower() in {"1", "true", "yes"},
     )
     if test_config:
         app.config.update(test_config)
@@ -64,15 +67,49 @@ def create_app(test_config=None):
     def login_required(view):
         @wraps(view)
         def wrapped(*args, **kwargs):
-            if "student_id" not in session:
+            student_id = session.get("student_id")
+            session_token = session.get("session_token")
+            if not student_id or not session_token:
+                session.clear()
+                return redirect(url_for("login"))
+            with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
+                account = connection.execute(
+                    "SELECT session_token FROM accounts WHERE student_id = ?",
+                    (student_id,),
+                ).fetchone()
+            if (
+                account is None
+                or not account["session_token"]
+                or not hmac.compare_digest(account["session_token"], session_token)
+            ):
+                session.clear()
                 return redirect(url_for("login"))
             return view(*args, **kwargs)
 
         return wrapped
 
+    def validate_password(password):
+        if len(password) < 12:
+            raise ValidationError("Password must contain at least 12 characters.")
+        if len(password) > 128:
+            raise ValidationError("Password must not exceed 128 characters.")
+
     @app.context_processor
     def inject_csrf_token():
         return {"csrf_token": csrf_token}
+
+    @app.after_request
+    def set_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault(
+            "Referrer-Policy", "strict-origin-when-cross-origin"
+        )
+        if app.config["SESSION_COOKIE_SECURE"]:
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000"
+            )
+        return response
 
     @app.route("/")
     def index():
@@ -101,8 +138,7 @@ def create_app(test_config=None):
                 validate_course(student["course"])
                 validate_marks(student["marks"])
                 validate_email(student["email"])
-                if len(password) < 8:
-                    raise ValidationError("Password must contain at least 8 characters.")
+                validate_password(password)
             except ValidationError as error:
                 flash(str(error), "error")
                 return render_template("portal.html", page="register", student=student), 400
@@ -158,8 +194,15 @@ def create_app(test_config=None):
                 ).fetchone()
 
             if account and check_password_hash(account["password_hash"], password):
+                session_token = secrets.token_urlsafe(32)
+                with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
+                    connection.execute(
+                        "UPDATE accounts SET session_token = ? WHERE student_id = ?",
+                        (session_token, account["student_id"]),
+                    )
                 session.clear()
                 session["student_id"] = account["student_id"]
+                session["session_token"] = session_token
                 csrf_token()
                 return redirect(url_for("dashboard"))
 
@@ -167,6 +210,58 @@ def create_app(test_config=None):
             return render_template("portal.html", page="login"), 401
 
         return render_template("portal.html", page="login")
+
+    @app.route("/change-password", methods=["GET", "POST"])
+    @login_required
+    def change_password():
+        if request.method == "POST":
+            if not valid_csrf_token():
+                abort(400, description="Invalid form token. Reload the page and try again.")
+
+            current_password = request.form.get("current_password", "")
+            new_password = request.form.get("new_password", "")
+            confirm_password = request.form.get("confirm_password", "")
+            with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
+                account = connection.execute(
+                    "SELECT password_hash FROM accounts WHERE student_id = ?",
+                    (session["student_id"],),
+                ).fetchone()
+
+            if account is None or not check_password_hash(
+                account["password_hash"], current_password
+            ):
+                flash("Current password is incorrect.", "error")
+                return render_template("portal.html", page="change_password"), 400
+
+            try:
+                validate_password(new_password)
+                if new_password != confirm_password:
+                    raise ValidationError("New passwords do not match.")
+                if check_password_hash(account["password_hash"], new_password):
+                    raise ValidationError(
+                        "Choose a password different from your current password."
+                    )
+            except ValidationError as error:
+                flash(str(error), "error")
+                return render_template("portal.html", page="change_password"), 400
+
+            with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
+                connection.execute(
+                    """
+                    UPDATE accounts
+                    SET password_hash = ?, session_token = NULL
+                    WHERE student_id = ?
+                    """,
+                    (
+                        generate_password_hash(new_password),
+                        session["student_id"],
+                    ),
+                )
+            session.clear()
+            flash("Password changed. Sign in with your new password.", "success")
+            return redirect(url_for("login"))
+
+        return render_template("portal.html", page="change_password")
 
     @app.route("/dashboard")
     @login_required
@@ -185,6 +280,11 @@ def create_app(test_config=None):
         if not valid_csrf_token():
             abort(400, description="Invalid form token. Reload the page and try again.")
 
+        with connect_to_database(app.config["AUTH_DB_FILE"]) as connection:
+            connection.execute(
+                "UPDATE accounts SET session_token = NULL WHERE student_id = ?",
+                (session["student_id"],),
+            )
         session.clear()
         flash("You have been logged out.", "success")
         return redirect(url_for("login"))

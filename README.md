@@ -48,7 +48,11 @@ python app.py
 Open `http://127.0.0.1:8001` in your browser. Students can register an
 account, log in with their student ID or email, and view their own profile.
 Student records are stored in `data/students.csv`; login credentials are
-stored separately in `data/accounts.sqlite3`.
+stored separately in `data/accounts.sqlite3`. Accounts require a 12-character
+password; signed-in users can change it from their dashboard. Changing a
+password and logging in again revoke older sessions for that account. Set
+`STUDENT_PORTAL_SECRET` to a stable, secret value and
+`STUDENT_PORTAL_COOKIE_SECURE=1` when serving the Flask portal over HTTPS.
 
 The Flask pages use `templates/portal.html`. The Flask server is required for
 registration, sign-in, and student data.
@@ -74,8 +78,21 @@ Start the Django development server:
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/` to create an account or sign in. Registered users
-can search, add, edit, and delete student records. Use
+Open `http://127.0.0.1:8000/` to create an account or sign in. Newly registered users receive read-only student directory access. To grant
+record-management rights, sign in to Django admin as a trusted administrator
+and assign the required `Student` model permissions (`add`, `change`, and/or
+`delete`) to a user or group. Django enforces these permissions on each
+endpoint as well as hiding unavailable actions in the interface. Users can
+change passwords while signed in or request a reset from the sign-in page;
+the reset uses Django's time-limited, single-use token flow. In development,
+reset messages are printed to the runserver console. Production deployments
+should configure `DJANGO_EMAIL_BACKEND`, `DJANGO_EMAIL_HOST`,
+`DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`,
+and the appropriate `DJANGO_EMAIL_USE_TLS` or `DJANGO_EMAIL_USE_SSL` setting.
+Set a non-default `DJANGO_DEFAULT_FROM_EMAIL` as well.
+
+Registered users can browse student records, while permitted users can add,
+edit, and delete records. Use
 `python manage.py createsuperuser` to create an administrator for Django's
 `/admin/` interface. Django records and user accounts are stored in
 `data/django.sqlite3`, separately from the Flask portal's CSV and account
@@ -93,8 +110,10 @@ The Django project is organized into `student_portal/` for settings and root
 routing, `student_records/` for the student model, form, views, and app routes,
 and shared `templates/` and `static/` resources. Configure production
 deployments with `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, and
-`DJANGO_ALLOWED_HOSTS`; the default key and debug setting are for local
-development only.
+`DJANGO_ALLOWED_HOSTS`; configure HTTPS and the email settings above for
+production, and set `DJANGO_SECURE_SSL_REDIRECT=1` when TLS terminates at the
+Django server. The default key and debug setting are for local development
+only.
 
 ## GitHub Pages Preview
 

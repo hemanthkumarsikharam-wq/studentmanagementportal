@@ -1,6 +1,9 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import Group, Permission
+from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 
 from .models import Course, Student
 
@@ -19,6 +22,20 @@ class AccountCreationForm(UserCreationForm):
         if get_user_model().objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account already uses this email.")
         return email
+
+    @transaction.atomic
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit:
+            content_type = ContentType.objects.get_for_model(Student)
+            view_permission = Permission.objects.get(
+                content_type=content_type,
+                codename="view_student",
+            )
+            viewers, _ = Group.objects.get_or_create(name="Student viewers")
+            viewers.permissions.add(view_permission)
+            user.groups.add(viewers)
+        return user
 
 
 class StudentForm(forms.ModelForm):

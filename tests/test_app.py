@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import tempfile
 import unittest
 from html.parser import HTMLParser
@@ -6,6 +7,7 @@ from unittest.mock import patch
 
 import file_handler
 from app import create_app
+from db_connect import initialize_auth_database
 
 
 class CsrfTokenParser(HTMLParser):
@@ -57,7 +59,7 @@ class PortalTestCase(unittest.TestCase):
                 "course": "Python",
                 "marks": "88",
                 "email": student_id + "@example.test",
-                "password": "secure-test-password",
+                "password": "Secure-test-password-2026",
             },
             follow_redirects=True,
         )
@@ -72,7 +74,7 @@ class PortalTestCase(unittest.TestCase):
             data={
                 "csrf_token": token,
                 "identity": "123@example.test",
-                "password": "secure-test-password",
+                "password": "Secure-test-password-2026",
             },
             follow_redirects=True,
         )
@@ -88,6 +90,89 @@ class PortalTestCase(unittest.TestCase):
         )
         self.assertIn(b"Student Portal", logout.data)
         self.assertEqual(self.client.get("/dashboard").status_code, 302)
+
+    def test_change_password_requires_current_password_and_revokes_session(self):
+        self.register()
+        token = self.csrf_token("/login")
+        self.client.post(
+            "/login",
+            data={
+                "csrf_token": token,
+                "identity": "123",
+                "password": "Secure-test-password-2026",
+            },
+        )
+        token = self.csrf_token("/change-password")
+        response = self.client.post(
+            "/change-password",
+            data={
+                "csrf_token": token,
+                "current_password": "Secure-test-password-2026",
+                "new_password": "An-even-stronger-passphrase-2026",
+                "confirm_password": "An-even-stronger-passphrase-2026",
+            },
+            follow_redirects=True,
+        )
+
+        self.assertIn(b"Password changed", response.data)
+        self.assertEqual(self.client.get("/dashboard").status_code, 302)
+
+        token = self.csrf_token("/login")
+        response = self.client.post(
+            "/login",
+            data={
+                "csrf_token": token,
+                "identity": "123",
+                "password": "Secure-test-password-2026",
+            },
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_registration_rejects_short_passwords(self):
+        token = self.csrf_token("/register")
+        response = self.client.post(
+            "/register",
+            data={
+                "csrf_token": token,
+                "student_id": "123",
+                "name": "Test Student",
+                "age": "20",
+                "course": "Python",
+                "marks": "88",
+                "email": "123@example.test",
+                "password": "short",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b"at least 12 characters", response.data)
+
+    def test_existing_account_database_is_upgraded_for_session_revocation(self):
+        legacy_database = os.path.join(self.temp_dir.name, "legacy.sqlite3")
+        connection = sqlite3.connect(legacy_database)
+        try:
+            connection.execute(
+                """
+                CREATE TABLE accounts (
+                    student_id TEXT PRIMARY KEY,
+                    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    password_hash TEXT NOT NULL
+                )
+                """
+            )
+        finally:
+            connection.close()
+
+        initialize_auth_database(legacy_database)
+
+        connection = sqlite3.connect(legacy_database)
+        try:
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(accounts)")
+            }
+        finally:
+            connection.close()
+        self.assertIn("session_token", columns)
 
     def test_dashboard_only_displays_signed_in_students_record(self):
         file_handler.add_student(
@@ -107,7 +192,7 @@ class PortalTestCase(unittest.TestCase):
             data={
                 "csrf_token": token,
                 "identity": "123",
-                "password": "secure-test-password",
+                "password": "Secure-test-password-2026",
             },
             follow_redirects=True,
         )
